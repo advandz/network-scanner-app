@@ -133,12 +133,6 @@ A port scan takes `common`, `wellKnown`, `extended`, `all` or a list such as `"2
 open "build/Network Scanner.app" --args --demo --dark
 ```
 
-## Good to know
-
-- macOS keeps ARP entries for up to about 20 minutes, so a device that just left the network can still show once.
-- On other subnets, devices are found by ping and TCP and named through DNS. Their MAC addresses aren't visible across a router.
-- Only scan networks you own or are allowed to test.
-
 ## License
 
 Copyright © 2026 Advandz Technologies, LLC. Released under the [MIT License](LICENSE.md).
