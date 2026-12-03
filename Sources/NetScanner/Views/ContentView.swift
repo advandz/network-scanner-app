@@ -10,7 +10,6 @@ import AppKit
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @State private var showsSettings = false
     @State private var isFullScreen = false
 
     var body: some View {
@@ -46,13 +45,13 @@ struct ContentView: View {
                 }
             }
         }
-        .sheet(isPresented: $showsSettings) {
+        .sheet(isPresented: $model.showsSettings) {
             SettingsSheet()
                 .environment(model)
         }
-        .focusedSceneValue(\.showSettings) { showsSettings = true }
         .task { model.bootstrap() }
-        .onChange(of: model.options) { _, options in options.save() }
+        // The demo's made-up network never touches the user's saved options.
+        .onChange(of: model.options) { _, options in if !model.isSample { options.save() } }
         .onChange(of: model.selectedDeviceID) { _, id in
             if id != nil, model.detailTab == .scanner {
                 model.detailTab = .overview

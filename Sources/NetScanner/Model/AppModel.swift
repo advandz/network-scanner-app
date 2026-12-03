@@ -95,6 +95,8 @@ final class AppModel {
     var sort: DeviceSort = .address
     var searchText = ""
     var detailTab: DetailTab = .scanner
+    /// The Settings sheet is showing on the main window (Network Scanner › Settings…, ⌘,).
+    var showsSettings = false
 
     // Scan state
     private(set) var isScanning = false
@@ -137,8 +139,9 @@ final class AppModel {
     @ObservationIgnored private var portSessions: [UUID: PortScanSession] = [:]
     @ObservationIgnored private var bootstrapped = false
     @ObservationIgnored private var ipv6AttachOnly = false
-    /// Showing `SampleNetwork` (`--demo`): the network isn't scanned, and nothing is woken or looked up on it.
-    @ObservationIgnored private var isSample = false
+    /// Showing `SampleNetwork` (`--demo`): the network isn't scanned, nothing is woken or looked up on
+    /// it, nothing is downloaded and no setting is saved.
+    @ObservationIgnored private(set) var isSample = false
 
     // MARK: Lifecycle
 
@@ -639,8 +642,9 @@ final class AppModel {
 
     // MARK: Vendor database
 
+    /// Downloads the current IEEE registries into Application Support and switches to them.
     func updateVendorDatabase() {
-        guard !isUpdatingVendors else { return }
+        guard !isUpdatingVendors, !isSample else { return }
         isUpdatingVendors = true
         vendorUpdateMessage = nil
         Task {
@@ -655,7 +659,9 @@ final class AppModel {
         }
     }
 
+    /// Deletes the downloaded registries and goes back to the copy built into the app.
     func resetVendorDatabase() {
+        guard !isSample else { return }
         OUIDatabase.shared.resetToBuiltIn()
         vendorUpdateMessage = String(localized: "Using the built-in vendor database.")
         vendorDatabaseDidLoad(OUIDatabase.shared.status)

@@ -38,7 +38,8 @@ struct NetScannerApp: App {
     }()
 
     var body: some Scene {
-        WindowGroup("Network Scanner", id: "main") {
+        // One window: every view shares the one model, so a second window would only repeat the first.
+        Window("Network Scanner", id: "main") {
             ContentView()
                 .environment(model)
                 .frame(minWidth: 980, minHeight: 640)
@@ -51,7 +52,7 @@ struct NetScannerApp: App {
         .windowToolbarStyle(.unified)
         .commands {
             ScanCommands(model: model)
-            SettingsCommands()
+            SettingsCommands(model: model)
         }
     }
 }
@@ -72,26 +73,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
-/// Network Scanner › Check for Updates…, and Settings… (⌘,), which opens Settings as a sheet on the front window.
+/// Network Scanner › Check for Updates…, and Settings… (⌘,), which opens Settings as a sheet on the
+/// main window, bringing the window back first if it was closed or minimized.
 struct SettingsCommands: Commands {
-    @FocusedValue(\.showSettings) private var showSettings
+    let model: AppModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
             Button("Check for Updates…") { Updater.shared.check(userInitiated: true) }
-                .disabled(Bundle.main.bundleIdentifier == nil)
+                // Not for `swift run` (can't update in place) or the demo (never goes online).
+                .disabled(Bundle.main.bundleIdentifier == nil || SampleNetwork.isRequested)
         }
         CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { showSettings?() }
-                .keyboardShortcut(",")
-                .disabled(showSettings == nil)
+            Button("Settings…") {
+                openWindow(id: "main")
+                model.showsSettings = true
+            }
+            .keyboardShortcut(",")
         }
     }
-}
-
-extension FocusedValues {
-    /// Presents Settings on the focused window.
-    @Entry var showSettings: (() -> Void)?
 }
 
 struct ScanCommands: Commands {
