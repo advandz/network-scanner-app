@@ -1,3 +1,10 @@
+#
+#  .gitignore
+#  Network Scanner
+#
+#  Copyright © 2026 Advandz Technologies, LLC.
+#
+
 # Build output: build-app.sh and Scripts/make-icon.sh write everything here
 # (the app bundle and the icon previews).
 /build/
