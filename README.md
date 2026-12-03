@@ -4,83 +4,76 @@
 
 <h1 align="center">Network Scanner</h1>
 
-<p align="center">A native network scanner for macOS that finds every device on your network and identifies it, with a Liquid Glass design.</p>
+<p align="center">See every device on your network, what it is and what it offers, and the Wi-Fi networks around you.</p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshot-dark.png">
-    <img src="docs/screenshot-light.png" width="760" alt="Network Scanner with a home network's devices in the sidebar and a Mac mini's overview on the right">
+    <img src="docs/screenshot-light.png" width="760" alt="Network Scanner with a sample home network's devices in the sidebar and a Mac mini's overview on the right">
   </picture>
 </p>
 
 ## Features
 
-- **Network scan** of a subnet or IP range over IPv4 and IPv6, with ping, TCP, ARP, Bonjour, NetBIOS and UniFi discovery
-- **Device identification** by name, vendor, MAC, type and model, with macOS's own pictures of Apple products
-- **Port scan**: common ports, 1–1024, 1–10000, all 65,535 or your own list, with links to open web, SSH, SMB and screen sharing
-- **Wi-Fi scan**: nearby networks, a channel chart and details of the current connection
-- **Wake-on-LAN** for Macs, PCs, servers and network storage
-- **Open in UniFi Network** for UniFi gateways, switches and access points
-- Offline vendor lookup from the IEEE registry, updatable from Settings
-- **Automatic updates** from this repository's releases
-- In English, Spanish, French, German, Italian, Portuguese (Brazil), Japanese and Chinese (Simplified), following your Mac's language
+- **Finds every device** on your network: computers, phones, printers, TVs, smart-home gear and more
+- **Tells you what each one is:** its name, maker, model and addresses, with a picture of each Apple product
+- **Port scan:** see which services a device offers, and open its web page, file sharing, screen sharing or SSH in one click
+- **Wi-Fi scan:** nearby Wi-Fi networks with their signal, channel and security, a channel chart and details of your own connection
+- **Wake-on-LAN:** turn on a sleeping computer or network drive
+- **UniFi:** open a UniFi gateway, switch or access point straight in UniFi Network
+- **Updates itself** when a new version comes out
+- In English, Spanish, French, German, Italian, Portuguese, Japanese and Chinese
 
 ## Install
 
-Download the latest `Network-Scanner-x.y.z.dmg` from [Releases](https://github.com/advandz/network-scanner-app/releases), open it and drag **Network Scanner** to **Applications**.
+1. Download the latest **Network-Scanner-x.y.z.dmg** from [Releases](https://github.com/advandz/network-scanner-app/releases).
+2. Open it and drag **Network Scanner** onto **Applications**.
+3. Open **Network Scanner** from your Applications folder. If macOS won't open it, see [macOS Gatekeeper](#macos-gatekeeper) below.
+4. The first time you scan, macOS asks whether Network Scanner may find devices on your local network. Click **Allow**, or it can't see any devices.
+5. The first time you open the **Wi-Fi** tab, macOS asks for Location access. Click **Allow** to see each Wi-Fi network's address and the name of the one you're on. Network Scanner never uses your location.
 
-Requires macOS 26 or later and runs natively on Apple silicon and Intel. It isn't notarized, so if macOS can't verify it, choose **Open Anyway** in **System Settings → Privacy & Security**. Allow **Local Network** access when the first scan asks, and **Location** access in the Wi-Fi tab, which macOS requires before it shows Wi-Fi network addresses.
+You need macOS 26 Tahoe or later, on an Apple silicon or Intel Mac.
 
 ## macOS Gatekeeper
 
-Network Scanner isn't notarized by Apple, so macOS Gatekeeper may stop it the first time you open it. You may see a message such as:
+Network Scanner isn't notarized by Apple, so macOS may stop it the first time you open it, with a message such as:
 
 - “Network Scanner” is damaged and can't be opened. You should move it to the Trash.
 - “Network Scanner” can't be opened because Apple cannot check it for malicious software.
 - “Network Scanner” is not safe to open.
 
-The download isn't corrupt. macOS marks every app downloaded from the internet as quarantined, and Gatekeeper blocks quarantined apps that aren't notarized.
+The download isn't damaged. macOS shows this for apps from the internet that Apple hasn't checked.
 
 **To open it**
 
-1. Drag **Network Scanner** to **Applications**, then open it. When macOS blocks it, click **Done** (not **Move to Trash**).
+1. When macOS blocks the app, click **Done** (not **Move to Trash**).
 2. Open **System Settings → Privacy & Security** and scroll down to **Security**.
-3. Next to the message about Network Scanner, click **Open Anyway**, then confirm with your password or Touch ID.
+3. Next to the message about Network Scanner, click **Open Anyway**, then enter your password or use Touch ID.
 
 **If it says the app is damaged**
 
-That message has no **Open Anyway** button. Remove the quarantine flag in Terminal, then open the app normally:
+That message has no **Open Anyway** button. Open the **Terminal** app (in Applications → Utilities), paste this line, press Return, then open Network Scanner again:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Network Scanner.app"
 ```
 
-If the app isn't in **Applications**, use its actual path. Only do this for a copy you downloaded from this repository's [Releases](https://github.com/advandz/network-scanner-app/releases) page.
+Only do this for a copy you downloaded from this page's [Releases](https://github.com/advandz/network-scanner-app/releases).
 
-## Build from source
+## Use
 
-Requires Xcode 26.
+- **Scan your network:** click **Scan** in the toolbar, or choose **Scan → Scan Network** (⌘R). Network Scanner fills in your own network; to scan something else, type it in the **Scanner** tab, such as `192.168.1.0/24` or `192.168.1.10-50`.
+- **See a device's details:** click it in the list on the left. **Overview** shows its name, maker, model, addresses and services. Right-click it to copy its address or details.
+- **Find a device's services:** select it, open **Port Scan**, pick which ports to check and click **Scan Ports**. Click an open port to open that service.
+- **Wake a device:** select a sleeping computer or network drive and click **Wake** in its overview.
+- **Wi-Fi networks:** open the **Wi-Fi** tab and click **Scan**. Turn on **Keep Scanning** to refresh it every 20 seconds.
+- **Settings:** choose **Network Scanner → Settings…** to change how scans run and to update the list of device makers.
+- **Updates:** Network Scanner tells you when a new version is available. You can also choose **Network Scanner → Check for Updates…**.
 
-```bash
-./build-app.sh    # builds build/Network Scanner.app and build/Network-Scanner-<version>.dmg
-```
+Only scan networks you own or are allowed to test.
 
-## Release
-
-Updates are signed: the app only installs a disk image whose signature matches the public key built into it (`Updater.signingKey` in `Sources/NetScanner/App/Updater.swift`), so a forged or tampered download is rejected.
-
-1. One time: `swift Scripts/update-key.swift keygen` creates the private key in `~/.com.advandz.networkscanner/` (outside this repository) and prints the public key to put in `Updater.swift`. Back the key up and never commit it. Losing it means existing installs can't be updated automatically.
-2. Set `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`.
-3. Run `./build-app.sh`. It builds the app and DMG and signs the DMG, writing `build/Network-Scanner-<version>.dmg.sig`.
-4. Tag and publish, attaching **both** files:
-
-   ```bash
-   git tag v1.0.1 && git push origin v1.0.1
-   gh release create v1.0.1 build/Network-Scanner-1.0.1.dmg build/Network-Scanner-1.0.1.dmg.sig --title "Network Scanner 1.0.1"
-   ```
-
-The app finds the newest version tag and offers to install the DMG attached to its release, after checking its signature. A release without the `.sig` file isn't installed automatically; the app sends people to the release page instead.
+Want to build it yourself or contribute? See [DEVELOPER.md](DEVELOPER.md).
 
 ## License
 
-Copyright © 2026 Advandz Technologies, LLC. Released under the [MIT License](LICENSE.md).
+Copyright © 2026 Advandz Technologies, LLC. Released under the [MIT License](LICENSE).
