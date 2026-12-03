@@ -20,6 +20,12 @@ let package = Package(
             name: "NetScanner",
             path: "Sources/NetScanner",
             swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "NetScannerTests",
+            dependencies: ["NetScanner"],
+            path: "Tests/NetScannerTests",
+            swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]
 )
