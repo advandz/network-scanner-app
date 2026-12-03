@@ -15,9 +15,18 @@ cd "$(dirname "$0")"
 
 APP="build/Network Scanner.app"
 
-echo "▸ Compiling universal release binary (arm64 + x86_64)…"
-swift build -c release --arch arm64 --arch x86_64
-BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/NetScanner"
+# One build per architecture, each in its own scratch folder, merged with lipo.
+# (`swift build --arch arm64 --arch x86_64` breaks on packages with build plugins.)
+echo "▸ Compiling release binaries (arm64, x86_64)…"
+SLICES=()
+for ARCH in arm64 x86_64; do
+    ARGS=(-c release --triple "$ARCH-apple-macosx26.0" --scratch-path ".build/$ARCH")
+    swift build "${ARGS[@]}"
+    SLICES+=("$(swift build "${ARGS[@]}" --show-bin-path)/NetScanner")
+done
+mkdir -p build
+BIN="build/NetScanner-universal"
+lipo -create "${SLICES[@]}" -output "$BIN"
 
 if [ ! -f Resources/AppIcon.icns ]; then
     echo "▸ Rendering fallback app icon…"

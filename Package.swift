@@ -11,7 +11,7 @@ import PackageDescription
 
 let package = Package(
     name: "NetScanner",
-    platforms: [.macOS(.v26)],
+    platforms: [.macOS("26.0")],
     products: [
         .executable(name: "NetScanner", targets: ["NetScanner"])
     ],
