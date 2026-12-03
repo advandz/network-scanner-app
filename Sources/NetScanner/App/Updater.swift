@@ -6,7 +6,6 @@
 //
 
 import AppKit
-import CryptoKit
 import SwiftUI
 
 // MARK: - Versions
@@ -106,10 +105,6 @@ final class Updater: NSObject {
     static let shared = Updater()
     nonisolated static let repository = "advandz/network-scanner-app"
 
-    /// Ed25519 public key that release disk images are signed with (Scripts/update-key.swift).
-    /// An update installs only when its "<disk image>.sig" verifies against this key.
-    nonisolated static let signingKey = "sBo70YlW++lNkGUFIxWXsUis3AODtHO1WF1H4uIBtDk="
-
     /// Settings keys. Automatic checks are on unless turned off in Settings › Updates.
     enum Keys {
         static let checkAutomatically = "checkForUpdates"
@@ -123,10 +118,12 @@ final class Updater: NSObject {
     private var pendingUpdate: AvailableUpdate?
     private var installer: UpdateInstaller?
 
-    /// A copy of the GitHub API on this Mac, for testing the updater: the hidden `UpdateFeedURL`
-    /// setting. Ignored unless it's on this Mac; downloads must then come from this Mac as well.
+    /// For testing only: the NETWORK_SCANNER_UPDATE_FEED environment variable can point the updater
+    /// at a copy of the GitHub API on this Mac. A stored preference is deliberately not honoured: any
+    /// program running as you could set one. Ignored unless the feed is on this Mac, and downloads
+    /// then have to come from this Mac as well.
     private var localFeed: String? {
-        guard let text = UserDefaults.standard.string(forKey: "UpdateFeedURL"),
+        guard let text = ProcessInfo.processInfo.environment["NETWORK_SCANNER_UPDATE_FEED"],
               let url = URL(string: text), Self.isOnThisMac(url) else { return nil }
         return text.hasSuffix("/") ? String(text.dropLast()) : text
     }
@@ -247,11 +244,16 @@ final class Updater: NSObject {
         return try JSONDecoder().decode(T.self, from: data)
     }
 
+    /// A download URL from the API response, if the updater may fetch it.
+    private func allowedDownload(_ url: URL) -> URL? {
+        Self.isAllowedDownload(url, testing: localFeed != nil) ? url : nil
+    }
+
     /// Downloads come only from this repository's GitHub releases, or from this Mac when testing
     /// with a local feed. Either way, the disk image installs only if its signature checks out.
-    private func allowedDownload(_ url: URL) -> URL? {
-        if localFeed != nil { return Self.isOnThisMac(url) ? url : nil }
-        return url.absoluteString.hasPrefix("https://github.com/\(Self.repository)/releases/download/") ? url : nil
+    nonisolated static func isAllowedDownload(_ url: URL, testing: Bool = false) -> Bool {
+        if testing { return isOnThisMac(url) }
+        return url.absoluteString.hasPrefix("https://github.com/\(repository)/releases/download/")
     }
 
     nonisolated static func isOnThisMac(_ url: URL) -> Bool {
@@ -487,7 +489,7 @@ final class UpdateInstaller: NSObject {
             Task.detached {
                 do {
                     // Checked before the disk image is even mounted.
-                    try await Self.verifySignature(of: dmg, signatureURL: signatureURL)
+                    try await Self.verifySignature(of: dmg, version: version, signatureURL: signatureURL)
                     let staged = try Self.stage(dmg: dmg, work: work, version: version, bundleID: bundleID, target: target)
                     await MainActor.run { self.relaunch(replacing: target, with: staged) }
                 } catch {
@@ -501,17 +503,16 @@ final class UpdateInstaller: NSObject {
         String(localized: "The update isn't signed by Network Scanner's developer, so it wasn't installed.")
     }
 
-    /// Checks the disk image against its Ed25519 signature and the public key built into this app,
-    /// so only images signed with the release key install (Scripts/update-key.swift).
-    nonisolated private static func verifySignature(of dmg: URL, signatureURL: URL) async throws {
+    /// Downloads the image's signature and checks it against the image, the version it claims to be
+    /// and the public key built into this app (`UpdateSigning`), so only images signed with the
+    /// release key for this exact version install.
+    nonisolated private static func verifySignature(of dmg: URL, version: AppVersion, signatureURL: URL) async throws {
         let request = URLRequest(url: signatureURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         let (data, response) = try await URLSession.shared.data(for: request)
+        // A real signature is under 100 bytes; refuse anything large.
         guard (response as? HTTPURLResponse)?.statusCode == 200, data.count < 1024,
-              let signature = Data(base64Encoded: String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)),
-              let keyData = Data(base64Encoded: Updater.signingKey),
-              let key = try? Curve25519.Signing.PublicKey(rawRepresentation: keyData),
-              let image = try? Data(contentsOf: dmg, options: .mappedIfSafe),
-              key.isValidSignature(signature, for: image)
+              UpdateSigning.verify(file: dmg, version: version.description,
+                                   signature: String(decoding: data, as: UTF8.self))
         else { throw UpdateError.invalidDownload(unsignedMessage) }
     }
 

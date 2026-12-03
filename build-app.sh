@@ -15,6 +15,14 @@ cd "$(dirname "$0")"
 
 APP="build/Network Scanner.app"
 
+# The updater signs and checks "<version>" exactly as the app formats it (three parts), so a version
+# like "1.1" would be signed as "1.1" but checked as "1.1.0" and never install.
+VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "error: CFBundleShortVersionString must have three parts, like 1.0.0 (it's \"$VERSION\")." >&2
+    exit 1
+fi
+
 # One build per architecture, each in its own scratch folder, merged with lipo.
 # (`swift build --arch arm64 --arch x86_64` breaks on packages with build plugins.)
 echo "▸ Compiling release binaries (arm64, x86_64)…"
@@ -89,7 +97,6 @@ echo "▸ Architectures: $(lipo -archs "$APP/Contents/MacOS/NetScanner")"
 echo "✓ Built $APP"
 
 # Disk image: the app plus a shortcut to /Applications to drag it onto.
-VERSION="$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)"
 DMG="build/Network-Scanner-$VERSION.dmg"
 echo "▸ Packing $DMG…"
 STAGE="$(mktemp -d)"
@@ -102,10 +109,10 @@ hdiutil verify "$DMG" >/dev/null
 echo "✓ Packed $DMG"
 
 # The updater installs a disk image only with a valid "<image>.sig" made with the release key, which
-# lives outside the repository (Scripts/update-key.swift). Macs without the key still build, unsigned.
+# lives outside the repository (Scripts/sign-update.swift). Macs without the key still build, unsigned.
 if [ -f "${NETWORK_SCANNER_SIGNING_KEY:-$HOME/.com.advandz.networkscanner/update-signing.key}" ]; then
     echo "▸ Signing $DMG for the updater…"
-    swift Scripts/update-key.swift sign "$DMG"
+    swift Scripts/sign-update.swift sign "$DMG" "$VERSION"
 else
     echo "  No update-signing key: $DMG isn't signed, so the updater won't install it." >&2
 fi
